@@ -1,19 +1,44 @@
-use std::io;
+use rand::random_range;
+use std::cmp::Ordering;
+use std::io::{self, Write};
 
-fn main() {
-    println!("Guess the number!");
+const LOW: u8 = 1;
+const HIGH: u8 = 100;
 
-    let secret_number = rand::random_range(1..=100);
+fn main() -> io::Result<()> {
+    let secret: u8 = random_range(LOW..=HIGH);
+    println!("Guess a number between {LOW} and {HIGH} (or type '0' to exit the program)!");
 
-    println!("The secret number is: {secret_number}");
+    let mut user_input = String::new();
+    loop {
+        print!("> ");
+        io::stdout().flush()?;
 
-    println!("Please input your guess.");
+        user_input.clear();
+        io::stdin().read_line(&mut user_input)?;
 
-    let mut guess = String::new();
+        let Ok(n) = user_input.trim().parse::<i64>() else {
+            println!("That's not a whole number.");
+            continue;
+        };
 
-    io::stdin()
-        .read_line(&mut guess)
-        .expect("Failed to read line");
+        if n == 0 {
+            println!("The secret number was {secret}.");
+            return Ok(());
+        }
 
-    println!("You guessed: {guess}");
+        let Ok(guess @ LOW..=HIGH) = u8::try_from(n) else {
+            println!("{n} is outside {LOW} - {HIGH}.");
+            continue;
+        };
+
+        match guess.cmp(&secret) {
+            Ordering::Less => println!("Too small!"),
+            Ordering::Greater => println!("Too big!"),
+            Ordering::Equal => {
+                println!("You win!");
+                return Ok(());
+            }
+        }
+    }
 }
